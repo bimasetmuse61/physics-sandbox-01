@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumble Yard — a physics sandbox</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c2733; font-family: "Trebuchet MS", Verdana, sans-serif; }
+  #app { display: flex; flex-direction: column; height: 100vh; }
+  header {
+    display: flex; align-items: center; gap: 10px; padding: 6px 12px;
+    background: #22303e; color: #fff; border-bottom: 3px solid #f2c14e; flex: none;
+  }
+  header h1 { font-size: 22px; margin: 0; letter-spacing: 1px; }
+  header h1 span { color: #f2c14e; }
+  header .tag { font-size: 12px; color: #9fb3c8; }
+  .trials { display: flex; gap: 6px; margin-left: auto; }
+  .trials button, .tool-btn, .ctl-btn {
+    font-family: inherit; cursor: pointer; border: 2px solid #3a4a5a; border-radius: 8px;
+    background: #31445a; color: #e8f0f8; padding: 6px 10px; font-size: 13px; font-weight: bold;
+  }
+  .trials button:hover, .tool-btn:hover, .ctl-btn:hover { background: #41586f; }
+  .trials button.active, .tool-btn.active { background: #f2c14e; color: #22303e; border-color: #f2c14e; }
+  #score { font-size: 14px; font-weight: bold; color: #ffd94d; min-width: 110px; text-align: right; }
+  #toolbar {
+    display: flex; align-items: center; gap: 6px; padding: 6px 12px;
+    background: #2b3a4a; color: #fff; flex: none; flex-wrap: wrap;
+  }
+  #toolbar .lbl { font-size: 12px; color: #9fb3c8; font-weight: bold; margin-right: 2px; }
+  .tool-btn { display: flex; flex-direction: column; align-items: center; min-width: 64px; padding: 4px 6px; }
+  .tool-btn .ico { font-size: 20px; line-height: 1; }
+  .tool-btn .key { font-size: 10px; color: #9fb3c8; font-weight: normal; }
+  .tool-btn.active .key { color: #22303e; }
+  #banner {
+    flex: none; padding: 5px 12px; background: #f2c14e; color: #22303e;
+    font-size: 14px; font-weight: bold; text-align: center;
+  }
+  #stage { flex: 1; display: flex; align-items: center; justify-content: center; background: #16202b; min-height: 0; }
+  canvas { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; touch-action: none; }
+  footer {
+    flex: none; padding: 4px 12px; background: #22303e; color: #9fb3c8; font-size: 12px;
+    display: flex; gap: 18px; justify-content: center;
+  }
+  footer b { color: #e8f0f8; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>TUMBLE <span>YARD</span></h1>
+    <div class="tag">a physics sandbox</div>
+    <div class="trials" id="trials">
+      <button data-trial="free" class="active">Free Play</button>
+      <button data-trial="topple">Topple the Tower</button>
+      <button data-trial="bridge">Bridge the Gap</button>
+      <button data-trial="basket">Basket Bonanza</button>
+    </div>
+    <div id="score">★ 0 &nbsp;·&nbsp; 0 parts</div>
+    <button class="ctl-btn" id="soundBtn" title="Toggle sound (M)">🔊 Sound</button>
+    <button class="ctl-btn" id="pauseBtn" title="Pause (Space)">⏸ Pause</button>
+    <button class="ctl-btn" id="resetBtn" title="Reset yard (R)">↺ Reset</button>
+  </header>
+  <div id="toolbar">
+    <span class="lbl">BUILD:</span>
+    <button class="tool-btn active" data-tool="grab"><span class="ico">✋</span>Grab<span class="key">1 · drag things</span></button>
+    <button class="tool-btn" data-tool="block"><span class="ico">🟫</span>Block<span class="key">2 · click to drop</span></button>
+    <button class="tool-btn" data-tool="plank"><span class="ico">📏</span>Plank<span class="key">3 · click to drop</span></button>
+    <button class="tool-btn" data-tool="ball"><span class="ico">🔴</span>Ball<span class="key">4 · click to drop</span></button>
+    <button class="tool-btn" data-tool="wheel"><span class="ico">🛞</span>Wheel<span class="key">5 · click to drop</span></button>
+    <button class="tool-btn" data-tool="rope"><span class="ico">🪢</span>Rope<span class="key">6 · drag to string</span></button>
+    <button class="tool-btn" data-tool="rover"><span class="ico">🚗</span>Rover<span class="key">7 · drive with A/D</span></button>
+    <button class="tool-btn" data-tool="bomb"><span class="ico">💣</span>Bomb<span class="key">8 · click to blast</span></button>
+    <button class="tool-btn" data-tool="erase"><span class="ico">🧽</span>Erase<span class="key">9 · click to remove</span></button>
+    <span class="lbl" style="margin-left:12px">GRAVITY:</span>
+    <button class="ctl-btn" id="gravBtn" title="Toggle moon gravity (G)">🌙 Moon: off</button>
+    <button class="ctl-btn" id="clearBtn" title="Clear all parts (C)">🗑 Clear</button>
+  </div>
+  <div id="banner">Free Play — grab, stack, smash. Pick a trial above for a goal, or just make a mess.</div>
+  <div id="stage">
+    <canvas id="game" width="1280" height="720" aria-label="Tumble Yard physics sandbox: build structures with blocks, planks, balls, wheels and ropes, then knock them down or drive a rover across"></canvas>
+  </div>
+  <footer>
+    <span><b>Mouse</b> place / drag / erase</span>
+    <span><b>1–9</b> tools</span>
+    <span><b>A / D</b> drive the rover</span>
+    <span><b>Q / E</b> rotate a part</span>
+    <span><b>Space</b> pause</span>
+    <span><b>R</b> reset</span>
+    <span><b>M</b> mute</span>
+  </footer>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
